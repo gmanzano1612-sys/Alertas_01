@@ -8,6 +8,11 @@ import Modulo02 from './components/Modulo02';
 import Sidebar from './components/Sidebar';
 import Header from './components/Header';
 import Footer from './components/Footer';
+
+import Atl_nueva_alerta from './components/Atl_nueva_alerta';
+import Alt_perfil_usuario from './components/Alt_perfil_usuario';
+import Alt_Detalle_alerta from './components/Alt_Detalle_alerta';
+
 import BackgroundNodes from './components/BackgroundNodes';
 import './index.css';
 
@@ -16,6 +21,9 @@ function App() {
   const [collapsed, setCollapsed] = useState(false);
   const [userData, setUserData] = useState(null);
   const [showInactivityModal, setShowInactivityModal] = useState(false);
+  
+  // Estado para controlar la apertura del modal de nueva alerta sin redireccionar
+  const [isNuevaAlertaOpen, setIsNuevaAlertaOpen] = useState(false);
 
   const warningTimerRef = useRef(null);
   const logoutTimerRef = useRef(null);
@@ -35,23 +43,20 @@ function App() {
     setShowInactivityModal(false);
     window.history.pushState({}, '', '/');
     setCurrentView('dashboard');
-    setToken(''); // Al colocar el token al final, forzamos el renderizado inmediato del Login
+    setToken(''); 
   }, []);
 
   const resetInactivityTimers = useCallback(() => {
     if (warningTimerRef.current) clearTimeout(warningTimerRef.current);
     if (logoutTimerRef.current) clearTimeout(logoutTimerRef.current);
 
-    // --- CONFIGURACIÓN DE TIEMPOS (10s totales para pruebas: 8s advertencia, 2s cierre) ---
     const TOTAL_INACTIVITY_TIME = 20 * 60 * 1000; 
     const WARNING_TIME = TOTAL_INACTIVITY_TIME * 0.8; 
     const REMAINING_TIME = TOTAL_INACTIVITY_TIME - WARNING_TIME; 
 
-    // 1. Temporizador para mostrar la advertencia al 80%
     warningTimerRef.current = setTimeout(() => {
       setShowInactivityModal(true);
 
-      // 2. Temporizador independiente para cerrar sesión si se agota el 20% restante
       logoutTimerRef.current = setTimeout(() => {
         handleLogout();
       }, REMAINING_TIME);
@@ -59,14 +64,12 @@ function App() {
     }, WARNING_TIME);
   }, [handleLogout]);
 
-  // Escuchar eventos de interacción del usuario
   useEffect(() => {
     if (!token) return;
 
     const events = ['mousemove', 'mousedown', 'keypress', 'scroll', 'touchstart'];
     
     const handleUserActivity = () => {
-      // Si el modal ya está abierto, ignoramos el movimiento para que el usuario decida manualmente o expire solo
       if (!showInactivityModal) {
         resetInactivityTimers();
       }
@@ -87,14 +90,12 @@ function App() {
     };
   }, [token, showInactivityModal, resetInactivityTimers]);
 
-  // Botón para extender la sesión desde el modal
   const extendSession = () => {
     if (logoutTimerRef.current) clearTimeout(logoutTimerRef.current);
     setShowInactivityModal(false);
     resetInactivityTimers();
   };
 
-  // Cargar datos del usuario desde PostgreSQL
   useEffect(() => {
     if (token) {
       axios.get('http://127.0.0.1:8000/api/dashboard/', {
@@ -112,7 +113,12 @@ function App() {
     }
   }, [token, handleLogout]);
 
+  // Interceptor para abrir el modal si la vista seleccionada es 'nalerta'
   const navigateTo = (view) => {
+    if (view === 'nalerta') {
+      setIsNuevaAlertaOpen(true);
+      return;
+    }
     const path = view === 'dashboard' ? '/' : `/${view}`;
     window.history.pushState({}, '', path);
     setCurrentView(view);
@@ -175,18 +181,38 @@ function App() {
             />
           )}
 
-          {currentView === 'modulo02' && (
-            <Modulo02 
+          {currentView === 'perfil' && (
+            <Alt_perfil_usuario 
               token={token}
               onBack={() => navigateTo('dashboard')} 
             />
           )}
+
+          {currentView === 'detalles' && (
+            <Alt_Detalle_alerta
+              token={token}
+              onBack={() => navigateTo('dashboard')} 
+            />
+          )}
+
+          
         </main>
 
       </div>
 
       {/* 3. FOOTER FIJO DE LADO A LADO POR ENCIMA DE TODO */}
       <Footer collapsed={collapsed} />
+
+      {/* VENTANA EMERGENTE (MODAL) DE NUEVA ALERTA */}
+      <Atl_nueva_alerta 
+        isOpen={isNuevaAlertaOpen}
+        token={token}
+        onClose={() => setIsNuevaAlertaOpen(false)}
+        onSaveSuccess={() => {
+          setIsNuevaAlertaOpen(false);
+          // Opcional: recargar datos o mostrar notificación de éxito
+        }}
+      />
 
       {/* MODAL DE INACTIVIDAD */}
       {showInactivityModal && (

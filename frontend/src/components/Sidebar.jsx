@@ -34,7 +34,8 @@ function Sidebar({ collapsed, currentView, onNavigate }) {
   const mainMenu = [
     { id: 'dashboard', label: 'HOME', icon: House },
     { id: 'modulo01', label: 'Modulo_01', icon: FileText },
-    { id: 'modulo02', label: 'Modulo_02', icon: FileText },
+    { id: 'nalerta', label: 'Modulo_02', icon: FileText },
+    { id: 'detalles', label: 'detalles alerta', icon: User },
     { id: 'perfil', label: 'Mi Perfil', icon: User },
     { 
       id: 'Catalogos', label: 'Catalogos', icon: BookSearch,
